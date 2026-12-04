@@ -105,7 +105,7 @@ h1{font-family:'Gothic A1',sans-serif;font-weight:900;font-size:18px;margin:0;le
 </head>
 <body>
 <div class="bar">
-  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/4 15:29</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
+  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/4 15:34</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div>
 <div class="list" id="list"></div>
@@ -147,12 +147,9 @@ function offReason(name, r, d){
   return '';
 }
 
-let cur;
-function render(day, keep){
-  cur = day;
-  const y = window.scrollY, D = dateOf(day);
-  document.getElementById('date').textContent = `${D.getMonth() + 1}/${D.getDate()}(${day[0]})`;
-  list.innerHTML = '';
+let cur, sig;
+function prep(day){
+  const D = dateOf(day);
   const now = NOW(), nowM = now.getHours() * 60 + now.getMinutes();
   const isToday = day === ['일','월','화','수','목','금','토'][now.getDay()];
   let rows = DATA[day].filter(r => !(DEC && r.m === 'nov')).map(r => DEC && r.n2 !== undefined ? {...r, n: r.n2} : r)
@@ -167,6 +164,14 @@ function render(day, keep){
     return [r, {...rows.find(x => x.k === 'base'), k: 'ret', m: 0, until: nx ? mins(nx.t) : 1440, n: nx ? `다음 출발 ${nx.t} · ${nx.n}` : '오늘 운행 끝'}];
   });
   const nextIdx = isToday ? rows.findIndex(r => (r.until || mins(r.t)) >= nowM && !(r.m === 'dec' && !DEC) && !r.allOff) : -1;
+  return {D, rows, nextIdx, sig: iso(D) + '|' + nextIdx};
+}
+
+function render(day, keep){
+  const y = window.scrollY, {D, rows, nextIdx, sig: s} = prep(day);
+  cur = day; sig = s;
+  document.getElementById('date').textContent = `${D.getMonth() + 1}/${D.getDate()}(${day[0]})`;
+  list.innerHTML = '';
 
   rows.forEach((r, i) => {
     const state = (nextIdx >= 0 && i < nextIdx ? ' past' : '') + (i === nextIdx ? ' next' : '') + (r.m === 'dec' && !DEC ? ' soon' : '');
@@ -203,15 +208,13 @@ function render(day, keep){
   foot.textContent = '시각은 운행 계획표 기준이며 실제 교통에 따라 달라집니다. 버튼이 앱을 못 열면 해당 앱 설치를 확인하세요.';
   list.appendChild(foot);
 
-  if (keep) window.scrollTo({top: y});
-  else if (nextIdx > 0) {
-    const el = list.children[nextIdx], bar = document.querySelector('.bar');
-    const top = el.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 8;
-    window.scrollTo({top: Math.max(0, top)});
-  } else {
-    window.scrollTo({top: 0});
-  }
+  if (keep) window.scrollTo({top: y}); else snap();
   [...tabs.children].forEach(b => b.setAttribute('aria-selected', String(b.textContent === day)));
+}
+
+function snap(){   // '지금 갈 곳'을 맨 위로
+  const el = list.querySelector('.next');
+  window.scrollTo({top: el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.bar').offsetHeight - 8) : 0});
 }
 
 order.forEach(d => {
@@ -220,15 +223,39 @@ order.forEach(d => {
   b.onclick = () => render(d);
   tabs.appendChild(b);
 });
-const today = WD[NOW().getDay()];
-render(order.includes(today) ? today : '월');   // 켜면 오늘 요일 · 현재 시각 다음 정류장이 맨 위
-document.getElementById('reload').onclick = () => { const u = new URL(location.href); u.searchParams.set('r', Date.now()); location.replace(u) };   // 주소에 시각을 붙여 저장된 옛 화면 대신 새로 받기
-fetch('index.html', {cache: 'no-store'}).then(r => r.text()).then(t => {
-  const a = t.indexOf('<script>window.__AGAIN_DEPLOY__='), b = t.indexOf(';</' + 'script>', a);
-  if (a < 0) return;
-  JSON.parse(t.slice(a + 32, b)).data.forEach(s => { if (s.차량 && (s.결석 || []).length) ABS[s.이름] = s.결석 });
-  render(cur, true);
-}).catch(() => {});
+const todayTab = () => { const t = WD[NOW().getDay()]; return order.includes(t) ? t : '월' };
+render(todayTab());   // 켜면 오늘 요일 · 현재 시각 다음 정류장이 맨 위
+
+// ---- 켜 두면 스스로 넘어가기 (원장 12/4) ----
+// 15초마다 휴대폰 시계만 본다(데이터 0). 갈 곳이 바뀔 때만 화면을 다시 그린다.
+let touched = 0, synced = 0;
+['touchstart', 'touchmove', 'pointerdown', 'wheel'].forEach(e => addEventListener(e, () => { touched = Date.now() }, {passive: true}));
+function tick(){
+  if (document.hidden) return;
+  const t = todayTab(), idle = Date.now() - touched;
+  if (cur !== t && idle < 180000) return;                              // 다른 요일 보는 중이면 3분은 그대로 둔다
+  if (cur !== t || prep(t).sig !== sig) render(t, cur === t && idle < 8000);   // 만지는 중이면 표시만 바꾸고 화면은 안 움직인다
+  else if (idle > 180000) snap();                                      // 3분 안 만졌으면 지금 갈 곳으로
+  if (Date.now() - synced > 3600000) sync();
+}
+setInterval(tick, 15000);
+['visibilitychange', 'pageshow', 'focus'].forEach(e => (e === 'visibilitychange' ? document : window).addEventListener(e, tick));   // 지도 앱 갔다 돌아오면 바로
+
+// 결석·시간표는 1시간에 한 번만 확인. no-cache = 안 바뀌었으면 '그대로'라는 답만 받아 데이터가 거의 안 든다.
+const reload = () => { const u = new URL(location.href); u.searchParams.set('r', Date.now()); location.replace(u) };
+function sync(){
+  synced = Date.now();
+  fetch('index.html', {cache: 'no-cache'}).then(r => r.text()).then(t => {
+    const a = t.indexOf('<script>window.__AGAIN_DEPLOY__='), b = t.indexOf(';</' + 'script>', a);
+    if (a < 0) return;
+    const n = {};
+    JSON.parse(t.slice(a + 32, b)).data.forEach(s => { if (s.차량 && (s.결석 || []).length) n[s.이름] = s.결석 });
+    if (JSON.stringify(n) !== JSON.stringify(ABS)) { ABS = n; render(cur, Date.now() - touched < 180000) }
+  }).catch(() => {});
+  fetch(location.pathname, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('차량 네비') && !t.includes('갱신 12/4 15:34')) reload() }).catch(() => {});   // 새 시간표가 올라왔으면 새로 열기
+}
+document.getElementById('reload').onclick = reload;
+sync();
 </script>
 </body>
 </html>
