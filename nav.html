@@ -92,12 +92,20 @@ h1{font-family:'Gothic A1',sans-serif;font-weight:900;font-size:18px;margin:0;le
 .offb{display:inline-block;border-radius:8px;padding:2px 7px;margin-left:4px;font-size:12.5px;font-weight:700;background:#C43D3D;color:#fff;white-space:nowrap}
 .card.off{background:transparent;border-style:dashed;box-shadow:none}
 .card.off .t,.card.off .tag,.card.off .p,.card.off .n,.card.off .go{opacity:.28}
+/* 새로고침 · 학원으로 돌아가기 (원장 12/4) */
+.brand{align-items:center}
+.side{display:flex;align-items:center;gap:8px}
+.reload{height:40px;padding:0 13px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);
+  font-family:'Gothic A1',sans-serif;font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer}
+.reload:active{filter:brightness(.88)}
+.reload:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.card.ret{border-left:5px solid var(--naver)}
 .foot{color:var(--muted);font-size:12px;line-height:1.6;padding:4px 4px 0}
 </style>
 </head>
 <body>
 <div class="bar">
-  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="sub">갱신 12/4 15:24</span></div>
+  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/4 15:29</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div>
 <div class="list" id="list"></div>
@@ -147,9 +155,18 @@ function render(day, keep){
   list.innerHTML = '';
   const now = NOW(), nowM = now.getHours() * 60 + now.getMinutes();
   const isToday = day === ['일','월','화','수','목','금','토'][now.getDay()];
-  const rows = DATA[day].filter(r => !(DEC && r.m === 'nov')).map(r => DEC && r.n2 !== undefined ? {...r, n: r.n2} : r)
+  let rows = DATA[day].filter(r => !(DEC && r.m === 'nov')).map(r => DEC && r.n2 !== undefined ? {...r, n: r.n2} : r)
     .map(r => { if (r.k === 'base') return r; const off = r.w.split('·').map(x => offReason(x, r, D)); return {...r, off, allOff: off.every(Boolean)} });
-  const nextIdx = isToday ? rows.findIndex(r => mins(r.t) >= nowM && !(r.m === 'dec' && !DEC) && !r.allOff) : -1;
+  // 하원이 끝나고 학원으로 돌아오는 자리: 하원 다음이 '학원 출발'이거나 하루 끝일 때 (하원하다 바로 태우러 가면 없음)
+  let ride = false;   // 이번 운행에 탄 아이가 있나
+  rows = rows.flatMap((r, i) => {
+    if (r.k === 'base') { ride = false; return [r] }
+    ride = ride || !r.allOff;
+    const nx = rows[i + 1];
+    if (r.k !== '하' || !ride || (nx && !(nx.k === 'base' && nx.p.includes('출발')))) return [r];
+    return [r, {...rows.find(x => x.k === 'base'), k: 'ret', m: 0, until: nx ? mins(nx.t) : 1440, n: nx ? `다음 출발 ${nx.t} · ${nx.n}` : '오늘 운행 끝'}];
+  });
+  const nextIdx = isToday ? rows.findIndex(r => (r.until || mins(r.t)) >= nowM && !(r.m === 'dec' && !DEC) && !r.allOff) : -1;
 
   rows.forEach((r, i) => {
     const state = (nextIdx >= 0 && i < nextIdx ? ' past' : '') + (i === nextIdx ? ' next' : '') + (r.m === 'dec' && !DEC ? ' soon' : '');
@@ -159,6 +176,10 @@ function render(day, keep){
       el.innerHTML = `<span class="t">${r.t}</span><span class="lbl">${r.p} · ${r.n}</span>${mon(r)}
         <span class="rule"></span>
         ${r.p.includes('도착') ? `<a class="mini" href="${naverURL(r)}">학원</a>` : ''}`;
+    } else if (r.k === 'ret') {
+      el.className = 'card ret' + state;
+      el.innerHTML = `<div class="p">학원으로 돌아가기</div><div class="n">${r.n}</div>
+        <div class="go"><a class="btn n1" href="${naverURL(r)}">네이버 지도</a><a class="btn t1" href="${tmapURL(r)}">티맵</a></div>`;
     } else {
       el.className = 'card' + state + (r.allOff ? ' off' : '');
       el.innerHTML = `<div class="head">
@@ -201,6 +222,7 @@ order.forEach(d => {
 });
 const today = WD[NOW().getDay()];
 render(order.includes(today) ? today : '월');   // 켜면 오늘 요일 · 현재 시각 다음 정류장이 맨 위
+document.getElementById('reload').onclick = () => { const u = new URL(location.href); u.searchParams.set('r', Date.now()); location.replace(u) };   // 주소에 시각을 붙여 저장된 옛 화면 대신 새로 받기
 fetch('index.html', {cache: 'no-store'}).then(r => r.text()).then(t => {
   const a = t.indexOf('<script>window.__AGAIN_DEPLOY__='), b = t.indexOf(';</' + 'script>', a);
   if (a < 0) return;
