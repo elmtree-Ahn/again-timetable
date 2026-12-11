@@ -105,7 +105,7 @@ h1{font-family:'Gothic A1',sans-serif;font-weight:900;font-size:18px;margin:0;le
 </head>
 <body>
 <div class="bar">
-  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/11 13:01</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
+  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/11 18:11</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div>
 <div class="list" id="list"></div>
@@ -252,7 +252,7 @@ function sync(){
     JSON.parse(t.slice(a + 32, b)).data.forEach(s => { if (s.차량 && (s.결석 || []).length) n[s.이름] = s.결석 });
     if (JSON.stringify(n) !== JSON.stringify(ABS)) { ABS = n; render(cur, Date.now() - touched < 180000) }
   }).catch(() => {});
-  fetch(location.pathname, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('차량 네비') && !t.includes('갱신 12/11 13:01')) reload() }).catch(() => {});   // 새 시간표가 올라왔으면 새로 열기
+  fetch(location.pathname, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('차량 네비') && !t.includes('갱신 12/11 18:11')) reload() }).catch(() => {});   // 새 시간표가 올라왔으면 새로 열기
 }
 document.getElementById('reload').onclick = reload;
 sync();
