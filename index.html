@@ -166,7 +166,8 @@
   .ttchip{display:block;margin:2px 0;padding:2px 8px;border-radius:6px;cursor:pointer;font-weight:600;font-size:11.5px;}
   .ttchip.sci{background:#e7f0e4;color:var(--accent);}
   .ttchip.mat{background:#f6efe2;color:var(--gold);}
-  .ttchip.off{text-decoration:line-through;opacity:.5;}
+  .ttchip.off{text-decoration:line-through;opacity:.6;}
+  .ttchip.off b{display:inline-block !important;width:100%;text-decoration:none;}   /* 안내 글자엔 취소선이 안 그어지게 */
   .ttchip.absent{background:#ececec;color:#9a9a9a;}
   .ttchip .absday,.ttchip .later{display:block;font-size:10.5px;font-weight:700;line-height:1.35;color:#c0392b;} .ttchip .later{color:#8a8a8a;font-weight:600;}
   .ttchip.plan{background:transparent;border:1.5px dashed currentColor;opacity:.8;cursor:pointer;}
@@ -3533,7 +3534,7 @@ function TabTT({
             }, "🚫 ", shortDate(ab), " 결석") : "", laterAbs(e.s, e.x) ? /*#__PURE__*/React.createElement("b", {
               className: "later"
             }, laterAbs(e.s, e.x)) : "", statusOf(e.s) ? /*#__PURE__*/React.createElement("b", {
-              className: "leaving"
+              className: statusOf(e.s).endsWith("복귀") ? "coming" : "leaving"
             }, statusOf(e.s)) : ""));
           })());
         });
