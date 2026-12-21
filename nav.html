@@ -105,7 +105,7 @@ h1{font-family:'Gothic A1',sans-serif;font-weight:900;font-size:18px;margin:0;le
 </head>
 <body>
 <div class="bar">
-  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/19 13:50</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
+  <div class="brand"><h1>차량 네비 <span id="date"></span></h1><span class="side"><span class="sub">갱신 12/21 12:02</span><button class="reload" id="reload">↻ 새로고침</button></span></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div>
 <div class="list" id="list"></div>
@@ -127,11 +127,12 @@ const trim = (n, w) => [...new Set((w ? w.split('·').reduce((a, x) => a.split(x
 // 못 읽으면(인터넷 끊김 등) 차량표 비고('12/26 토요일만 미탑승')만으로 표시.
 const NOW = () => { const q = new URLSearchParams(location.search).get('d'); return q ? new Date(q + 'T09:00') : new Date() };   // ?d=2026-12-26 으로 미리 보기
 const WD = ['일','월','화','수','목','금','토'];
-let ABS = {};
+let ABS = {}, OFF = {};   // OFF = 휴원·퇴원(예약 포함) {이름: [부터, 까지, 이유]} — 앱 상태로 자동 (원장 12/21)
 const dateOf = day => { const d = NOW(); d.setDate(d.getDate() + (WD.indexOf(day[0]) - d.getDay() + 7) % 7); return d };   // 그 요일의 다음 날짜(오늘이면 오늘)
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function offReason(name, r, d){
   if ((ABS[name] || []).includes(iso(d))) return '결석';
+  const o = OFF[name]; if (o && iso(d) >= o[0] && (!o[1] || iso(d) < o[1])) return o[2];
   const md = `${d.getMonth() + 1}/${d.getDate()}`, names = r.w.split('·');
   for (const seg of r.n.split(' · ')) {
     const ds = seg.match(/\d+\/\d+/g);
@@ -249,10 +250,17 @@ function sync(){
     const a = t.indexOf('<script>window.__AGAIN_DEPLOY__='), b = t.indexOf(';</' + 'script>', a);
     if (a < 0) return;
     const n = {};
-    JSON.parse(t.slice(a + 32, b)).data.forEach(s => { if (s.차량 && (s.결석 || []).length) n[s.이름] = s.결석 });
-    if (JSON.stringify(n) !== JSON.stringify(ABS)) { ABS = n; render(cur, Date.now() - touched < 180000) }
+    const n2 = {}, rest = x => x === '휴원' ? '휴원' : '안 탐';
+    JSON.parse(t.slice(a + 32, b)).data.forEach(s => {
+      if (!s.차량) return;
+      if ((s.결석 || []).length) n[s.이름] = s.결석;
+      const p = s.상태예약 || {};
+      if (s.상태 === '재원' && p.날짜 && p.상태 !== '재원') n2[s.이름] = [p.날짜, '', rest(p.상태)];   // 1/1부터 휴원 같은 예약
+      else if (s.상태 !== '재원' && s.상태 !== '체험') n2[s.이름] = ['', p.상태 === '재원' ? p.날짜 || '' : '', rest(s.상태)];   // 지금 휴원 (복귀 예약이 있으면 그 전날까지)
+    });
+    if (JSON.stringify([n, n2]) !== JSON.stringify([ABS, OFF])) { ABS = n; OFF = n2; render(cur, Date.now() - touched < 180000) }
   }).catch(() => {});
-  fetch(location.pathname, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('차량 네비') && !t.includes('갱신 12/19 13:50')) reload() }).catch(() => {});   // 새 시간표가 올라왔으면 새로 열기
+  fetch(location.pathname, {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('차량 네비') && !t.includes('갱신 12/21 12:02')) reload() }).catch(() => {});   // 새 시간표가 올라왔으면 새로 열기
 }
 document.getElementById('reload').onclick = reload;
 sync();
