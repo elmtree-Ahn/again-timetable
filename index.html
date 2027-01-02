@@ -3674,7 +3674,7 @@ function TabTT({
   const sciBan = (d, t, b) => {
     const at = l => (l || []).some(x => x.과목 === "과학" && x.요일 === d && x.시간 === t && (x.반 || 1) === b),
       on = f => banGradeOf(shown.filter(f).map(s => s.학년));
-    return on(s => s.상태 === "재원" && s.체험과목 !== "과학" && at(s.시간표)) || on(s => (["재원", "체험"].includes(s.상태) || s.상태예약 && s.상태예약.상태 === "재원") && (at(s.시간표) || at((s.시간표예약 || {}).시간표)));
+    return on(s => s.상태 === "재원" && s.체험과목 !== "과학" && at(s.시간표)) || on(s => (["재원", "체험"].includes(s.상태) || s.상태예약 && s.상태예약.상태 === "재원") && at((s.시간표예약 || {}).시간표 || s.시간표));
   };
   // 겨울특강: 이번 달은 앞으로 남은 날, 다음 달은 그 달에 있는 날만
   const winterOf = d => {
