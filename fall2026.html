@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>어게인 학원 — 2026 2학기 차량 시간표 조회</title>
+<title>어게인 학원 — 2027년 1~2월 겨울방학 차량 시간표 조회</title>
 <style>
   :root { --blue:#2563eb; --blue-d:#1d4ed8; --amber:#b45309; --green:#166534; --orange:#9a3412; }
   * { box-sizing:border-box; }
@@ -43,8 +43,8 @@
 <body>
 <div class="wrap">
 
-<h1>어게인 실험과학·수학 학원<br>2026 2학기 차량 시간표 조회</h1>
-<div class="sub">적용: 2026. 8. 17.(월)부터 2학기 동안 · 시간·정류장은 학원과 협의 후에만 변경됩니다</div>
+<h1>어게인 실험과학·수학 학원<br>2027년 1~2월 겨울방학 차량 시간표 조회</h1>
+<div class="sub">적용: 2027. 1. 4.(월)부터 2월까지 (겨울방학) · 시간·정류장은 학원과 협의 후에만 변경됩니다</div>
 
 <div class="search">
   <label for="nm">아이 이름을 입력해 주세요</label>
@@ -56,21 +56,21 @@
 </div>
 
 <div class="notice">
-  <h2>꼭 읽어주세요 — 2학기 차량 운행 기준</h2>
+  <h2>꼭 읽어주세요 — 겨울방학 차량 운행 기준</h2>
   <ul>
     <li>등원 차량은 <b>수업 시작 4~7분 전</b>에 학원에 도착하도록 운행하고, 정류장마다 <b>1분만 정차</b>합니다.</li>
     <li>하원 차량은 수업이 끝난 뒤 <b>종료 4분 뒤에 학원에서 출발</b>합니다. 예) 3:35 종료 → 3:39 학원 출발 → 정류장 도착은 그 이후입니다.</li>
-    <li>이번 학기 시간표는 여유가 <b>거의 없이 짜여 있습니다.</b> 표시된 승차 시각 <b>2~3분 전에</b> 정류장에 나와 주세요.</li>
+    <li>이번 시간표는 여유가 <b>거의 없이 짜여 있습니다.</b> 표시된 승차 시각 <b>2~3분 전에</b> 정류장에 나와 주세요.</li>
     <li>승차 시각에 아이가 없으면 차량은 <b>바로 출발</b>합니다. 한 명이 늦으면 뒤에 타는 친구들이 모두 늦어져서요. 놓치면 학원으로 바로 연락 주세요.</li>
     <li>교통 상황에 따라 표시 시각과 1~3분 차이가 날 수 있습니다. 표의 시각은 <b>그 정류장을 출발하는 시각</b>입니다.</li>
-    <li>2학기부터는 평일 등원이 <b>학교 앞 승차</b>인 학생이 있습니다. 장소를 꼭 확인해 주세요.</li>
+    <li>방학 동안 타는 곳이 <b>학교 앞에서 집 근처로</b> 바뀐 학생이 있습니다. 장소를 꼭 확인해 주세요.</li>
   </ul>
 </div>
 
 <div class="cards" id="cards"></div>
 
 <footer>어게인 실험과학·수학 학원 · 시간·정류장 변경 문의는 학원으로 연락 주세요<br>
-<span id="ver">최종 갱신: 2026-08-16 (2학기 시간표 확정판)</span></footer>
+<span id="ver">최종 갱신: 2027-01-02 (2027년 겨울방학 시간표)</span></footer>
 </div>
 
 <script>
@@ -169,7 +169,7 @@ function go() {
   const rows = DATA[name];
   if (!rows) { err.style.display = "block"; box.style.display = "none"; box.innerHTML = ""; return; }
   err.style.display = "none";
-  let h = `<div class="child">${name} 학생 2학기 차량 시간표 (${rows.length}일)</div>`;
+  let h = `<div class="child">${name} 학생 겨울방학 차량 시간표 (${rows.length}일)</div>`;
   for (const r of rows) {
     h += `<div class="card"><h3>${r.d}<span class="chip">${r.p}</span></h3>`;
     h += r.up
